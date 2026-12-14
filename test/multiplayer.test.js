@@ -101,3 +101,20 @@ test('versus : vagues automatiques, élimination et vainqueur', () => {
   assert.equal(room.state().boards[bob.id].alive, false);
   assert.equal(room.winner, 'Alice');
 });
+
+test('amélioration jusqu\'au niveau 3 et revente à 70 %', () => {
+  const room = new GameRoom('UP0001');
+  const player = room.addPlayer('Alice').player;
+  room.gold = 1000;
+  assert.ok(room.placeTower(player.id, 4, 1, 'basic').ok); // 50
+  assert.ok(room.upgradeTower(player.id, 4, 1).ok); // +50, niveau 2
+  assert.ok(room.upgradeTower(player.id, 4, 1).ok); // +75, niveau 3
+  assert.equal(room.state().towers[0].level, 3);
+  assert.equal(room.state().gold, 1000 - 50 - 50 - 75);
+  assert.equal(room.upgradeTower(player.id, 4, 1).ok, false); // niveau max
+  const sold = room.sellTower(player.id, 4, 1);
+  assert.ok(sold.ok);
+  assert.equal(sold.refund, Math.floor(175 * 0.7));
+  assert.equal(room.state().towers.length, 0);
+  assert.equal(room.sellTower(player.id, 4, 1).ok, false); // plus de tour
+});

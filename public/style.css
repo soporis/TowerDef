@@ -40,3 +40,5 @@ canvas {
 #versus-panel { margin-bottom: 12px; }
 #opponents { margin-bottom: 8px; color: #ffd166; font-weight: 600; }
 #send-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+
+#tower-panel { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }

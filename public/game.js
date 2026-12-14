@@ -15,6 +15,7 @@ let playerId = null;
 let state = null;
 let eventSource = null;
 let selectedTowerType = 'basic';
+let selectedCell = null;
 const TOWER_COLORS = { basic: '#3a6ea5', rapid: '#e67e22', heavy: '#7d3c98', frost: '#48c9e5' };
 const TOWER_ICONS = { basic: '🗼', rapid: '⚡', heavy: '💥', frost: '❄️' };
 
@@ -86,6 +87,13 @@ canvas.addEventListener('click', (event) => {
   const rect = canvas.getBoundingClientRect();
   const x = Math.floor(((event.clientX - rect.left) / rect.width) * state.cols);
   const y = Math.floor(((event.clientY - rect.top) / rect.height) * state.rows);
+  const existing = myBoard().towers.find((t) => t.cellX === x && t.cellY === y);
+  if (existing) {
+    selectedCell = { x, y };
+    render();
+    return;
+  }
+  selectedCell = null;
   sendAction({ type: 'place_tower', x, y, towerType: selectedTowerType });
 });
 
@@ -135,7 +143,19 @@ function render() {
     ctx.beginPath();
     ctx.arc(tower.x * CELL, tower.y * CELL, 7, 0, Math.PI * 2);
     ctx.fill();
+    if (selectedCell && selectedCell.x === tower.cellX && selectedCell.y === tower.cellY) {
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(tower.cellX * CELL + 2, tower.cellY * CELL + 2, CELL - 4, CELL - 4);
+    }
+    ctx.fillStyle = '#ffd166';
+    for (let i = 0; i < tower.level; i++) {
+      ctx.beginPath();
+      ctx.arc(tower.x * CELL - 8 + i * 8, tower.y * CELL + 17, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+  renderTowerPanel(board);
 
   for (const enemy of board.enemies) {
     const ex = enemy.x * CELL;
@@ -217,4 +237,43 @@ function renderVersusPanel(board) {
     button.addEventListener('click', () => sendAction({ type: 'send_enemy', enemyType: type }));
     picker.appendChild(button);
   }
+}
+
+function renderTowerPanel(board) {
+  const panel = document.getElementById('tower-panel');
+  const tower = selectedCell
+    ? board.towers.find((t) => t.cellX === selectedCell.x && t.cellY === selectedCell.y)
+    : null;
+  if (!tower) {
+    panel.hidden = true;
+    panel.dataset.signature = '';
+    return;
+  }
+  const signature = [tower.id, tower.level, board.gold].join('|');
+  if (panel.dataset.signature === signature) return;
+  panel.dataset.signature = signature;
+  panel.hidden = false;
+  const spec = state.towerTypes[tower.type];
+  panel.innerHTML = '';
+  const label = document.createElement('span');
+  label.textContent = `${TOWER_ICONS[tower.type] || '🗼'} ${spec.name} niveau ${tower.level}/${state.maxTowerLevel} (à ${tower.owner})`;
+  panel.appendChild(label);
+  if (tower.upgradeCost !== null) {
+    const upgrade = document.createElement('button');
+    upgrade.type = 'button';
+    upgrade.className = 'tower-choice';
+    upgrade.disabled = board.gold < tower.upgradeCost;
+    upgrade.textContent = `⬆️ Améliorer — ${tower.upgradeCost} or`;
+    upgrade.addEventListener('click', () => sendAction({ type: 'upgrade_tower', x: tower.cellX, y: tower.cellY }));
+    panel.appendChild(upgrade);
+  }
+  const sell = document.createElement('button');
+  sell.type = 'button';
+  sell.className = 'tower-choice';
+  sell.textContent = `💰 Revendre — +${tower.sellValue} or`;
+  sell.addEventListener('click', () => {
+    selectedCell = null;
+    sendAction({ type: 'sell_tower', x: tower.cellX, y: tower.cellY });
+  });
+  panel.appendChild(sell);
 }

@@ -68,7 +68,7 @@ npm test
 - [x] Règles de jeu isolées et testées (`src/logic.js`)
 - [x] Plusieurs types de tours : base, rapide, lourde, givre qui ralentit (zone à venir)
 - [ ] Plusieurs types d'ennemis (rapide, blindé, volant, boss)
-- [ ] Amélioration et revente des tours
+- [x] Amélioration des tours jusqu'au niveau 3 (dégâts et portée augmentés, givre plus fort) et revente à 70 % de l'investissement
 - [ ] Comptes joueurs, classement, parties classées
 - [ ] Sons, animations et équilibrage
 

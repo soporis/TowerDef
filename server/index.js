@@ -102,6 +102,8 @@ const server = createServer(async (req, res) => {
         if (body.type === 'place_tower') result = room.placeTower(body.playerId, body.x, body.y, body.towerType || 'basic');
         else if (body.type === 'start_wave') result = room.startWave(body.playerId);
         else if (body.type === 'send_enemy') result = room.sendEnemy(body.playerId, body.enemyType);
+        else if (body.type === 'upgrade_tower') result = room.upgradeTower(body.playerId, body.x, body.y);
+        else if (body.type === 'sell_tower') result = room.sellTower(body.playerId, body.x, body.y);
         else result = { ok: false, error: `Action inconnue : ${body.type}` };
         broadcast(entry);
         sendJson(res, result.ok ? 200 : 400, { ...result, state: room.state() });

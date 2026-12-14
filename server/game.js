@@ -31,6 +31,24 @@ export const SENDABLE = {
   tank: { cost: 60, income: 7 },
 };
 export const VERSUS_WAVE_INTERVAL = 25; // secondes entre deux vagues automatiques
+export const MAX_TOWER_LEVEL = 3;
+export const SELL_REFUND_RATE = 0.7;
+
+// Coût pour passer une tour au niveau suivant, et statistiques selon le niveau.
+export function upgradeCost(type, level) {
+  if (level >= MAX_TOWER_LEVEL) return null;
+  return Math.round(TOWER_TYPES[type].cost * (level === 1 ? 1 : 1.5));
+}
+export function towerStats(type, level) {
+  const base = TOWER_TYPES[type];
+  return {
+    damage: Math.round(base.damage * Math.pow(1.6, level - 1)),
+    range: base.range + 0.2 * (level - 1),
+    fireRate: base.fireRate,
+    slowFactor: base.slowFactor ? Math.max(0.25, base.slowFactor - 0.1 * (level - 1)) : undefined,
+    slowDuration: base.slowDuration ? base.slowDuration + 0.5 * (level - 1) : undefined,
+  };
+}
 
 let nextId = 1;
 
@@ -51,7 +69,11 @@ function boardState(board) {
     waveActive: board.waveActive,
     income: board.income,
     alive: board.alive,
-    towers: board.towers.map(({ id, type, cellX, cellY, x, y, owner }) => ({ id, type, cellX, cellY, x, y, owner })),
+    towers: board.towers.map((t) => ({
+      id: t.id, type: t.type, level: t.level, cellX: t.cellX, cellY: t.cellY, x: t.x, y: t.y, owner: t.owner,
+      upgradeCost: upgradeCost(t.type, t.level),
+      sellValue: Math.floor(t.invested * SELL_REFUND_RATE),
+    })),
     enemies: board.enemies.map(({ id, type, x, y, hp, maxHp, color, radius }) => ({ id, type, x, y, hp, maxHp, color, radius })),
     shots: board.shots.map(({ x1, y1, x2, y2 }) => ({ x1, y1, x2, y2 })),
   };
@@ -108,10 +130,44 @@ export class GameRoom {
     if (board.gold < spec.cost) return { ok: false, error: `Pas assez d'or : ${spec.name} coûte ${spec.cost}.` };
     board.gold -= spec.cost;
     board.towers.push({
-      id: nextId++, type, cellX: x, cellY: y, x: x + 0.5, y: y + 0.5,
+      id: nextId++, type, level: 1, invested: spec.cost,
+      cellX: x, cellY: y, x: x + 0.5, y: y + 0.5,
       cooldown: 0, owner: this.players.get(playerId).name,
     });
     return { ok: true };
+  }
+
+  towerAt(playerId, x, y) {
+    if (!this.players.has(playerId)) return { error: 'Joueur inconnu dans ce salon.' };
+    const board = this.boardOf(playerId);
+    const tower = board.towers.find((t) => t.cellX === x && t.cellY === y);
+    if (!tower) return { error: 'Aucune tour sur cette case.' };
+    return { board, tower };
+  }
+
+  upgradeTower(playerId, x, y) {
+    const { board, tower, error } = this.towerAt(playerId, x, y);
+    if (error) return { ok: false, error };
+    if (!board.alive) return { ok: false, error: 'Vous êtes éliminé.' };
+    const cost = upgradeCost(tower.type, tower.level);
+    if (cost === null) return { ok: false, error: `Tour déjà au niveau maximum (${MAX_TOWER_LEVEL}).` };
+    if (board.gold < cost) return { ok: false, error: `Pas assez d'or : l'amélioration coûte ${cost}.` };
+    board.gold -= cost;
+    tower.invested += cost;
+    tower.level += 1;
+    this.message = `${this.players.get(playerId).name} améliore une tour au niveau ${tower.level} !`;
+    return { ok: true, level: tower.level, cost };
+  }
+
+  sellTower(playerId, x, y) {
+    const { board, tower, error } = this.towerAt(playerId, x, y);
+    if (error) return { ok: false, error };
+    if (!board.alive) return { ok: false, error: 'Vous êtes éliminé.' };
+    const refund = Math.floor(tower.invested * SELL_REFUND_RATE);
+    board.towers = board.towers.filter((t) => t !== tower);
+    board.gold += refund;
+    this.message = `${this.players.get(playerId).name} revend une tour pour ${refund} or.`;
+    return { ok: true, refund };
   }
 
   startWave(playerId) {
@@ -189,7 +245,7 @@ export class GameRoom {
     board.enemies = board.enemies.filter((e) => e.target < waypoints.length);
 
     for (const tower of board.towers) {
-      const spec = TOWER_TYPES[tower.type];
+      const spec = towerStats(tower.type, tower.level);
       tower.cooldown -= dt;
       if (tower.cooldown > 0) continue;
       const inRange = board.enemies
@@ -272,6 +328,7 @@ export class GameRoom {
       cols: COLS,
       rows: ROWS,
       towerTypes: TOWER_TYPES,
+      maxTowerLevel: MAX_TOWER_LEVEL,
     };
     if (this.mode === 'coop') {
       return { ...base, ...boardState(this.board) };
