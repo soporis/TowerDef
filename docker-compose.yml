@@ -1,0 +1,29 @@
+name: towerdef
+
+services:
+  towerdef:
+    build: .
+    container_name: towerdef
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+
+# Métadonnées lues par CasaOS lors de l'import en installation personnalisée
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: towerdef
+  title:
+    en_us: TowerDef
+    fr_fr: TowerDef
+  description:
+    en_us: Multiplayer tower defence game (co-op and versus)
+    fr_fr: Jeu de tower defence multijoueur (coop et versus)
+  developer: soporis
+  category: Games
+  port_map: "3000"
+  scheme: http
+  index: /
