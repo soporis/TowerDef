@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TowerDef — tower defence multijoueur</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#101820">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
   <main>
@@ -40,6 +45,7 @@
       <p class="help">Choisissez un type de tour, puis cliquez sur une case libre pour la placer. Cliquez sur une tour existante pour l'améliorer (niveau 3 maximum) ou la revendre. En coop, l'or est commun et n'importe qui peut lancer la vague. En versus, chacun défend sa base, les vagues sont automatiques, et envoyer des ennemis aux adversaires augmente votre revenu.</p>
     </section>
     <p id="message" role="status"></p>
+    <button id="install-app" type="button" hidden>📱 Installer TowerDef sur cet appareil</button>
   </main>
   <script type="module" src="game.js"></script>
 </body>

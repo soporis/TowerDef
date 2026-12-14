@@ -17,6 +17,12 @@ npm start
 
 Un joueur crée un salon et partage son code (par exemple `A3F9C1`) ; les autres le rejoignent depuis leur navigateur. Tout le monde voit la même partie en temps réel et peut construire ou lancer la vague.
 
+## Version Android (PWA installable)
+
+TowerDef est une PWA : sur Android, ouvrez l'adresse du serveur dans Chrome, puis **Installer l'application** (bouton dans la page ou menu ⋮ de Chrome). Vous obtenez une icône TowerDef sur l'écran d'accueil, un lancement en plein écran paysage, et le même multijoueur que sur ordinateur, sans passer par le Play Store. Il faut que le serveur soit accessible depuis le téléphone (même réseau Wi-Fi, ou serveur hébergé en HTTPS — l'installation PWA exige HTTPS ou localhost).
+
+Alternatives pour un vrai APK : emballer cette PWA avec Capacitor ou une Trusted Web Activity (Bubblewrap) pour publier sur le Play Store, en réutilisant exactement ce code.
+
 ## Comment jouer
 
 - Créez ou rejoignez un salon avec son code.
@@ -69,6 +75,7 @@ npm test
 - [x] Plusieurs types de tours : base, rapide, lourde, givre qui ralentit (zone à venir)
 - [ ] Plusieurs types d'ennemis (rapide, blindé, volant, boss)
 - [x] Amélioration des tours jusqu'au niveau 3 (dégâts et portée augmentés, givre plus fort) et revente à 70 % de l'investissement
+- [x] Version Android installable (PWA : icône, plein écran, service worker)
 - [ ] Comptes joueurs, classement, parties classées
 - [ ] Sons, animations et équilibrage
 

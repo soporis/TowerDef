@@ -277,3 +277,22 @@ function renderTowerPanel(board) {
   });
   panel.appendChild(sell);
 }
+
+// PWA : installation sur Android et lancement depuis l'écran d'accueil.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+let installPrompt = null;
+const installBtn = document.getElementById('install-app');
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  installBtn.hidden = false;
+});
+installBtn.addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  installBtn.hidden = true;
+});
