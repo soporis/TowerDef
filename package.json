@@ -1,0 +1,1 @@
+{"description":"Jeu sur le principe d'un tower defence multijoueur","engines":{"node":">=22"},"name":"towerdef","private":false,"scripts":{"start":"node server/index.js","test":"node --test"},"type":"module","version":"0.1.0"}

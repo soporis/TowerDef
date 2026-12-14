@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TowerDef — tower defence multijoueur</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>🗼 TowerDef</h1>
+    <p class="tagline">Tower defence multijoueur coopératif — défendez la base ensemble, 1 à 4 joueurs.</p>
+
+    <section id="lobby">
+      <label>Votre nom <input id="player-name" type="text" maxlength="24" placeholder="Thomas"></label>
+      <button id="create-room" type="button">Créer un salon</button>
+      <span class="or">ou</span>
+      <label>Code du salon <input id="room-code" type="text" maxlength="6" placeholder="A3F9C1"></label>
+      <button id="join-room" type="button">Rejoindre</button>
+      <p class="help">Créez un salon et partagez son code : vos coéquipiers le rejoignent depuis leur navigateur, vous partagez l'or, les vies et les tours.</p>
+    </section>
+
+    <section id="game-ui" hidden>
+      <div class="hud">
+        <span>🏠 Salon : <strong id="room-id"></strong></span>
+        <span>👥 <strong id="players"></strong></span>
+        <span>💰 Or commun : <strong id="gold">200</strong></span>
+        <span>❤️ Vies : <strong id="lives">20</strong></span>
+        <span>🌊 Vague : <strong id="wave">0</strong></span>
+        <button id="start-wave" type="button">Lancer la vague</button>
+      </div>
+      <canvas id="game" width="720" height="480"></canvas>
+      <p class="help">Cliquez sur une case libre pour placer une tour (50 or commun). N'importe quel joueur peut construire et lancer la vague.</p>
+    </section>
+    <p id="message" role="status"></p>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

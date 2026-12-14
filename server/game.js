@@ -1,0 +1,177 @@
+// Simulation autoritaire d'une partie TowerDef coopérative.
+// Le serveur fait foi : les clients envoient des intentions, jamais l'état.
+
+import { TOWER_TYPES, ENEMY_TYPES, waveComposition, enemyHp, waveBonus } from '../src/logic.js';
+
+export const COLS = 18;
+export const ROWS = 12;
+
+// Chemin en S, en coordonnées de cases (même tracé que le prototype).
+export const PATH = [];
+for (let x = 0; x < COLS; x++) PATH.push([x, 2]);
+for (let y = 3; y <= 6; y++) PATH.push([COLS - 1, y]);
+for (let x = COLS - 2; x >= 0; x--) PATH.push([x, 6]);
+for (let y = 7; y <= 10; y++) PATH.push([0, y]);
+for (let x = 1; x < COLS; x++) PATH.push([x, 10]);
+
+const pathSet = new Set(PATH.map(([x, y]) => `${x},${y}`));
+const waypoints = PATH.map(([x, y]) => ({ x: x + 0.5, y: y + 0.5 }));
+
+const ENEMY_STYLE = {
+  grunt: { speed: 1.4, color: '#e4572e', radius: 0.32 },
+  runner: { speed: 2.6, color: '#f2a03d', radius: 0.27 },
+  tank: { speed: 0.8, color: '#8e44ad', radius: 0.42 },
+  boss: { speed: 0.6, color: '#c0392b', radius: 0.55 },
+};
+
+let nextId = 1;
+
+export class GameRoom {
+  constructor(id) {
+    this.id = id;
+    this.players = new Map(); // playerId -> { id, name }
+    this.gold = 200;
+    this.lives = 20;
+    this.wave = 0;
+    this.towers = [];
+    this.enemies = [];
+    this.shots = [];
+    this.spawnQueue = [];
+    this.spawnTimer = 0;
+    this.waveActive = false;
+    this.message = 'En attente de joueurs…';
+    this.maxPlayers = 4;
+  }
+
+  addPlayer(name) {
+    if (this.players.size >= this.maxPlayers) {
+      return { ok: false, error: 'Salon complet (4 joueurs maximum).' };
+    }
+    const player = { id: `p${nextId++}`, name: String(name || 'Joueur').slice(0, 24) };
+    this.players.set(player.id, player);
+    this.message = `${player.name} a rejoint la partie.`;
+    return { ok: true, player };
+  }
+
+  placeTower(playerId, x, y) {
+    if (!this.players.has(playerId)) return { ok: false, error: 'Joueur inconnu dans ce salon.' };
+    if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= COLS || y < 0 || y >= ROWS) {
+      return { ok: false, error: 'Case hors de la grille.' };
+    }
+    if (pathSet.has(`${x},${y}`)) return { ok: false, error: 'Impossible de construire sur le chemin.' };
+    if (this.towers.some((t) => t.cellX === x && t.cellY === y)) {
+      return { ok: false, error: 'Il y a déjà une tour ici.' };
+    }
+    const spec = TOWER_TYPES.basic;
+    if (this.gold < spec.cost) return { ok: false, error: `Pas assez d'or : une tour coûte ${spec.cost}.` };
+    this.gold -= spec.cost;
+    this.towers.push({
+      id: nextId++, cellX: x, cellY: y, x: x + 0.5, y: y + 0.5,
+      cooldown: 0, owner: this.players.get(playerId).name,
+    });
+    return { ok: true };
+  }
+
+  startWave(playerId) {
+    if (!this.players.has(playerId)) return { ok: false, error: 'Joueur inconnu dans ce salon.' };
+    if (this.lives <= 0) return { ok: false, error: 'Partie terminée.' };
+    if (this.waveActive) return { ok: false, error: 'Une vague est déjà en cours.' };
+    this.wave += 1;
+    this.spawnQueue = waveComposition(this.wave);
+    this.spawnTimer = 0;
+    this.waveActive = true;
+    this.message = `Vague ${this.wave} lancée par ${this.players.get(playerId).name} !`;
+    return { ok: true };
+  }
+
+  tick(dt) {
+    if (this.spawnQueue.length > 0) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        this.spawnTimer = 0.8;
+        const type = this.spawnQueue.shift();
+        const base = ENEMY_TYPES[type];
+        const style = ENEMY_STYLE[type];
+        const hp = enemyHp(type, this.wave);
+        this.enemies.push({
+          id: nextId++, type, hp, maxHp: hp,
+          speed: style.speed, color: style.color, radius: style.radius,
+          reward: base.reward, damage: base.damage,
+          x: waypoints[0].x - 1, y: waypoints[0].y, target: 0, progress: 0,
+        });
+      }
+    }
+
+    for (const enemy of this.enemies) {
+      const wp = waypoints[enemy.target];
+      if (!wp) continue;
+      const dx = wp.x - enemy.x;
+      const dy = wp.y - enemy.y;
+      const dist = Math.hypot(dx, dy);
+      const move = enemy.speed * dt;
+      if (dist <= move) {
+        enemy.x = wp.x; enemy.y = wp.y; enemy.target += 1; enemy.progress += dist;
+      } else {
+        enemy.x += (dx / dist) * move;
+        enemy.y += (dy / dist) * move;
+        enemy.progress += move;
+      }
+    }
+
+    const arrived = this.enemies.filter((e) => e.target >= waypoints.length);
+    for (const enemy of arrived) this.lives -= enemy.damage;
+    this.enemies = this.enemies.filter((e) => e.target < waypoints.length);
+
+    const spec = TOWER_TYPES.basic;
+    for (const tower of this.towers) {
+      tower.cooldown -= dt;
+      if (tower.cooldown > 0) continue;
+      const inRange = this.enemies
+        .filter((e) => Math.hypot(e.x - tower.x, e.y - tower.y) <= spec.range)
+        .sort((a, b) => b.progress - a.progress);
+      if (inRange.length === 0) continue;
+      const target = inRange[0];
+      target.hp -= spec.damage;
+      this.shots.push({ x1: tower.x, y1: tower.y, x2: target.x, y2: target.y, ttl: 0.12 });
+      tower.cooldown = 1 / spec.fireRate;
+    }
+
+    const dead = this.enemies.filter((e) => e.hp <= 0);
+    for (const enemy of dead) this.gold += enemy.reward;
+    this.enemies = this.enemies.filter((e) => e.hp > 0);
+
+    this.shots = this.shots.filter((s) => (s.ttl -= dt) > 0);
+
+    if (this.waveActive && this.spawnQueue.length === 0 && this.enemies.length === 0) {
+      this.waveActive = false;
+      if (this.lives > 0) {
+        const bonus = waveBonus(this.wave);
+        this.gold += bonus;
+        this.message = `Vague ${this.wave} terminée ! Bonus commun : ${bonus} or.`;
+      }
+    }
+    if (this.lives <= 0) {
+      this.lives = 0;
+      this.message = `Partie terminée à la vague ${this.wave}. Créez un nouveau salon pour rejouer.`;
+    }
+  }
+
+  state() {
+    return {
+      roomId: this.id,
+      players: [...this.players.values()].map((p) => ({ id: p.id, name: p.name })),
+      gold: this.gold,
+      lives: this.lives,
+      wave: this.wave,
+      waveActive: this.waveActive,
+      message: this.message,
+      towers: this.towers.map(({ id, cellX, cellY, x, y, owner }) => ({ id, cellX, cellY, x, y, owner })),
+      enemies: this.enemies.map(({ id, type, x, y, hp, maxHp, color, radius }) => ({ id, type, x, y, hp, maxHp, color, radius })),
+      shots: this.shots.map(({ x1, y1, x2, y2 }) => ({ x1, y1, x2, y2 })),
+      path: PATH,
+      cols: COLS,
+      rows: ROWS,
+      towerCost: TOWER_TYPES.basic.cost,
+    };
+  }
+}

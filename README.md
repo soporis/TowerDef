@@ -1,0 +1,77 @@
+# TowerDef
+
+Jeu sur le principe d'un **tower defence multijoueur**.
+
+Défendez votre base contre des vagues d'ennemis en plaçant des tours le long du chemin. Jouez en coopération pour tenir le plus longtemps possible, ou en versus pour envoyer des vagues à vos adversaires et être le dernier debout.
+
+> État actuel : **multijoueur coopératif jouable** — salons 1 à 4 joueurs avec code d'invitation, simulation autoritaire côté serveur, or et vies partagés.
+
+## Lancer le jeu
+
+Aucune dépendance à installer, Node.js 22 ou plus suffit :
+
+```bash
+npm start
+# puis ouvrir http://localhost:3000
+```
+
+Un joueur crée un salon et partage son code (par exemple `A3F9C1`) ; les autres le rejoignent depuis leur navigateur. Tout le monde voit la même partie en temps réel et peut construire ou lancer la vague.
+
+## Comment jouer
+
+- Créez ou rejoignez un salon avec son code.
+- Cliquez sur une case libre pour placer une tour (50 or commun).
+- Cliquez sur **Lancer la vague** pour faire arriver les ennemis.
+- Les tours tirent automatiquement sur l'ennemi le plus avancé à portée.
+- Chaque ennemi éliminé rapporte de l'or. Chaque ennemi qui atteint la base fait perdre une vie.
+- Les vagues deviennent plus fortes à chaque manche. Survivez le plus longtemps possible !
+
+## Modes multijoueur prévus
+
+### Coopération
+2 à 4 joueurs défendent la même base, avec un trésor commun ou individuel, des rôles complémentaires (tours lourdes, tours de ralentissement, soutien) et des vagues synchronisées par le serveur.
+
+### Versus
+Chaque joueur défend sa propre base. L'or gagné peut servir à construire ses tours **ou** à envoyer des ennemis supplémentaires chez les adversaires. Dernier joueur en vie gagne.
+
+## Structure du projet
+
+```
+TowerDef/
+├── public/          # Prototype jouable dans le navigateur
+│   ├── index.html
+│   ├── style.css
+│   └── game.js      # Client multijoueur : affiche l'état du serveur, envoie des intentions
+├── server/
+│   ├── index.js     # Serveur sans dépendance : salons, API, diffusion d'état (SSE)
+│   └── game.js      # Simulation autoritaire d'une partie coopérative
+├── src/
+│   └── logic.js     # Règles pures et testables : tours, ennemis, vagues
+├── test/
+│   └── logic.test.js
+└── docs/
+    ├── gameplay.md
+    └── architecture-multijoueur.md
+```
+
+## Tests
+
+```bash
+npm test
+```
+
+## Feuille de route
+
+- [x] Prototype jouable : grille, chemin, tours, vagues, or et vies
+- [x] Multijoueur coopératif : salons avec code, 1 à 4 joueurs, serveur autoritaire
+- [x] Règles de jeu isolées et testées (`src/logic.js`)
+- [ ] Plusieurs types de tours (rapide, lourde, ralentissement, zone)
+- [ ] Plusieurs types d'ennemis (rapide, blindé, volant, boss)
+- [ ] Amélioration et revente des tours
+- [ ] Mode versus avec envoi de vagues aux adversaires (salons coop déjà en place)
+- [ ] Comptes joueurs, classement, parties classées
+- [ ] Sons, animations et équilibrage
+
+## Licence
+
+À définir.

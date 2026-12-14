@@ -1,0 +1,145 @@
+// Client multijoueur TowerDef.
+// Le serveur simule la partie et diffuse l'état ; ce client affiche et envoie des intentions.
+
+const CELL = 40;
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const lobbyEl = document.getElementById('lobby');
+const gameUiEl = document.getElementById('game-ui');
+const messageEl = document.getElementById('message');
+const nameInput = document.getElementById('player-name');
+const codeInput = document.getElementById('room-code');
+
+let roomId = null;
+let playerId = null;
+let state = null;
+let eventSource = null;
+
+function playerName() {
+  return nameInput.value.trim() || 'Joueur';
+}
+
+async function postJson(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return response.json();
+}
+
+function enterRoom(data) {
+  roomId = data.roomId;
+  playerId = data.playerId;
+  state = data.state;
+  lobbyEl.hidden = true;
+  gameUiEl.hidden = false;
+  document.getElementById('room-id').textContent = roomId;
+  eventSource = new EventSource(`/api/rooms/${roomId}/events`);
+  eventSource.onmessage = (event) => {
+    state = JSON.parse(event.data);
+    render();
+  };
+  render();
+}
+
+document.getElementById('create-room').addEventListener('click', async () => {
+  const data = await postJson('/api/rooms', { name: playerName() });
+  enterRoom(data);
+  messageEl.textContent = `Salon ${data.roomId} créé. Partagez ce code pour inviter vos coéquipiers !`;
+});
+
+document.getElementById('join-room').addEventListener('click', async () => {
+  const code = codeInput.value.trim().toUpperCase();
+  if (!code) {
+    messageEl.textContent = 'Entrez le code du salon à rejoindre.';
+    return;
+  }
+  const data = await postJson(`/api/rooms/${code}/join`, { name: playerName() });
+  if (data.error) {
+    messageEl.textContent = data.error;
+    return;
+  }
+  enterRoom(data);
+});
+
+async function sendAction(action) {
+  const data = await postJson(`/api/rooms/${roomId}/action`, { playerId, ...action });
+  if (data.state) {
+    state = data.state;
+    render();
+  }
+  if (!data.ok && data.error) messageEl.textContent = data.error;
+}
+
+document.getElementById('start-wave').addEventListener('click', () => {
+  sendAction({ type: 'start_wave' });
+});
+
+canvas.addEventListener('click', (event) => {
+  if (!state) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor(((event.clientX - rect.left) / rect.width) * state.cols);
+  const y = Math.floor(((event.clientY - rect.top) / rect.height) * state.rows);
+  sendAction({ type: 'place_tower', x, y });
+});
+
+function render() {
+  if (!state) return;
+  document.getElementById('gold').textContent = state.gold;
+  document.getElementById('lives').textContent = state.lives;
+  document.getElementById('wave').textContent = state.wave;
+  document.getElementById('players').textContent = state.players.map((p) => p.name).join(', ');
+  document.getElementById('start-wave').disabled = state.waveActive || state.lives <= 0;
+  if (state.message) messageEl.textContent = state.message;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#24382a';
+  for (let x = 0; x < state.cols; x++) {
+    for (let y = 0; y < state.rows; y++) {
+      if ((x + y) % 2 === 0) ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+    }
+  }
+  ctx.fillStyle = '#c9a86a';
+  for (const [x, y] of state.path) ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+
+  ctx.font = '24px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const base = state.path[state.path.length - 1];
+  ctx.fillText('🏰', base[0] * CELL + CELL / 2, base[1] * CELL + CELL / 2);
+
+  for (const tower of state.towers) {
+    ctx.fillStyle = '#3a6ea5';
+    ctx.beginPath();
+    ctx.arc(tower.x * CELL, tower.y * CELL, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dbeafe';
+    ctx.beginPath();
+    ctx.arc(tower.x * CELL, tower.y * CELL, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const enemy of state.enemies) {
+    const ex = enemy.x * CELL;
+    const ey = enemy.y * CELL;
+    const radius = enemy.radius * CELL;
+    ctx.fillStyle = enemy.color;
+    ctx.beginPath();
+    ctx.arc(ex, ey, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.fillRect(ex - radius, ey - radius - 8, radius * 2, 4);
+    ctx.fillStyle = '#2e9e5b';
+    ctx.fillRect(ex - radius, ey - radius - 8, (radius * 2 * Math.max(enemy.hp, 0)) / enemy.maxHp, 4);
+  }
+
+  ctx.strokeStyle = 'rgba(255, 209, 102, 0.9)';
+  ctx.lineWidth = 2;
+  for (const shot of state.shots) {
+    ctx.beginPath();
+    ctx.moveTo(shot.x1 * CELL, shot.y1 * CELL);
+    ctx.lineTo(shot.x2 * CELL, shot.y2 * CELL);
+    ctx.stroke();
+  }
+}
