@@ -49,3 +49,22 @@ test('un joueur inconnu ne peut ni construire ni lancer de vague', () => {
   assert.equal(room.placeTower('intrus', 3, 3).ok, false);
   assert.equal(room.startWave('intrus').ok, false);
 });
+
+test('les types de tours ont leurs coûts et le givre ralentit', () => {
+  const room = new GameRoom('TEST06');
+  const player = room.addPlayer('Alice').player;
+  room.gold = 500;
+  assert.ok(room.placeTower(player.id, 10, 1, 'rapid').ok);
+  assert.ok(room.placeTower(player.id, 12, 1, 'heavy').ok);
+  assert.ok(room.placeTower(player.id, 4, 1, 'frost').ok);
+  assert.equal(room.state().gold, 500 - 80 - 140 - 90);
+  assert.equal(room.placeTower(player.id, 8, 1, 'inconnue').ok, false);
+  assert.deepEqual(room.state().towers.map((t) => t.type), ['rapid', 'heavy', 'frost']);
+  assert.ok(room.startWave(player.id).ok);
+  let slowed = false;
+  for (let i = 0; i < 600 && room.waveActive; i++) {
+    room.tick(0.1);
+    if (room.enemies.some((e) => e.slowTimer > 0)) slowed = true;
+  }
+  assert.ok(slowed, 'un ennemi aurait dû être ralenti par la tour de givre');
+});

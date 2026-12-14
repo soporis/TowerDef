@@ -99,7 +99,7 @@ const server = createServer(async (req, res) => {
       if (req.method === 'POST' && kind === 'action') {
         const body = await readJson(req);
         let result;
-        if (body.type === 'place_tower') result = room.placeTower(body.playerId, body.x, body.y);
+        if (body.type === 'place_tower') result = room.placeTower(body.playerId, body.x, body.y, body.towerType || 'basic');
         else if (body.type === 'start_wave') result = room.startWave(body.playerId);
         else result = { ok: false, error: `Action inconnue : ${body.type}` };
         broadcast(entry);

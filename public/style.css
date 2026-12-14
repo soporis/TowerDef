@@ -31,3 +31,8 @@ canvas {
 }
 #room-code { text-transform: uppercase; width: 110px; }
 .or { color: #9fb6c4; }
+
+#tower-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.tower-choice { margin-left: 0; background: #223140; font-weight: 600; }
+.tower-choice.selected { background: #2e9e5b; outline: 2px solid #ffd166; }
+.tower-choice:disabled { background: #2a343c; color: #7d8b96; }

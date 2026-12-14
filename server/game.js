@@ -53,7 +53,9 @@ export class GameRoom {
     return { ok: true, player };
   }
 
-  placeTower(playerId, x, y) {
+  placeTower(playerId, x, y, type = 'basic') {
+    const spec = TOWER_TYPES[type];
+    if (!spec) return { ok: false, error: `Type de tour inconnu : ${type}` };
     if (!this.players.has(playerId)) return { ok: false, error: 'Joueur inconnu dans ce salon.' };
     if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= COLS || y < 0 || y >= ROWS) {
       return { ok: false, error: 'Case hors de la grille.' };
@@ -62,11 +64,10 @@ export class GameRoom {
     if (this.towers.some((t) => t.cellX === x && t.cellY === y)) {
       return { ok: false, error: 'Il y a déjà une tour ici.' };
     }
-    const spec = TOWER_TYPES.basic;
-    if (this.gold < spec.cost) return { ok: false, error: `Pas assez d'or : une tour coûte ${spec.cost}.` };
+    if (this.gold < spec.cost) return { ok: false, error: `Pas assez d'or : ${spec.name} coûte ${spec.cost}.` };
     this.gold -= spec.cost;
     this.towers.push({
-      id: nextId++, cellX: x, cellY: y, x: x + 0.5, y: y + 0.5,
+      id: nextId++, type, cellX: x, cellY: y, x: x + 0.5, y: y + 0.5,
       cooldown: 0, owner: this.players.get(playerId).name,
     });
     return { ok: true };
@@ -97,7 +98,7 @@ export class GameRoom {
           id: nextId++, type, hp, maxHp: hp,
           speed: style.speed, color: style.color, radius: style.radius,
           reward: base.reward, damage: base.damage,
-          x: waypoints[0].x - 1, y: waypoints[0].y, target: 0, progress: 0,
+          x: waypoints[0].x - 1, y: waypoints[0].y, target: 0, progress: 0, slowTimer: 0, slowFactor: 1,
         });
       }
     }
@@ -108,7 +109,9 @@ export class GameRoom {
       const dx = wp.x - enemy.x;
       const dy = wp.y - enemy.y;
       const dist = Math.hypot(dx, dy);
-      const move = enemy.speed * dt;
+      const slowed = enemy.slowTimer > 0;
+      if (slowed) enemy.slowTimer -= dt;
+      const move = enemy.speed * (slowed ? enemy.slowFactor : 1) * dt;
       if (dist <= move) {
         enemy.x = wp.x; enemy.y = wp.y; enemy.target += 1; enemy.progress += dist;
       } else {
@@ -122,8 +125,8 @@ export class GameRoom {
     for (const enemy of arrived) this.lives -= enemy.damage;
     this.enemies = this.enemies.filter((e) => e.target < waypoints.length);
 
-    const spec = TOWER_TYPES.basic;
     for (const tower of this.towers) {
+      const spec = TOWER_TYPES[tower.type];
       tower.cooldown -= dt;
       if (tower.cooldown > 0) continue;
       const inRange = this.enemies
@@ -132,6 +135,10 @@ export class GameRoom {
       if (inRange.length === 0) continue;
       const target = inRange[0];
       target.hp -= spec.damage;
+      if (spec.slowFactor) {
+        target.slowFactor = spec.slowFactor;
+        target.slowTimer = Math.max(target.slowTimer, spec.slowDuration);
+      }
       this.shots.push({ x1: tower.x, y1: tower.y, x2: target.x, y2: target.y, ttl: 0.12 });
       tower.cooldown = 1 / spec.fireRate;
     }
@@ -165,13 +172,13 @@ export class GameRoom {
       wave: this.wave,
       waveActive: this.waveActive,
       message: this.message,
-      towers: this.towers.map(({ id, cellX, cellY, x, y, owner }) => ({ id, cellX, cellY, x, y, owner })),
+      towers: this.towers.map(({ id, type, cellX, cellY, x, y, owner }) => ({ id, type, cellX, cellY, x, y, owner })),
       enemies: this.enemies.map(({ id, type, x, y, hp, maxHp, color, radius }) => ({ id, type, x, y, hp, maxHp, color, radius })),
       shots: this.shots.map(({ x1, y1, x2, y2 }) => ({ x1, y1, x2, y2 })),
       path: PATH,
       cols: COLS,
       rows: ROWS,
-      towerCost: TOWER_TYPES.basic.cost,
+      towerTypes: TOWER_TYPES,
     };
   }
 }

@@ -14,6 +14,9 @@ let roomId = null;
 let playerId = null;
 let state = null;
 let eventSource = null;
+let selectedTowerType = 'basic';
+const TOWER_COLORS = { basic: '#3a6ea5', rapid: '#e67e22', heavy: '#7d3c98', frost: '#48c9e5' };
+const TOWER_ICONS = { basic: '🗼', rapid: '⚡', heavy: '💥', frost: '❄️' };
 
 function playerName() {
   return nameInput.value.trim() || 'Joueur';
@@ -81,7 +84,7 @@ canvas.addEventListener('click', (event) => {
   const rect = canvas.getBoundingClientRect();
   const x = Math.floor(((event.clientX - rect.left) / rect.width) * state.cols);
   const y = Math.floor(((event.clientY - rect.top) / rect.height) * state.rows);
-  sendAction({ type: 'place_tower', x, y });
+  sendAction({ type: 'place_tower', x, y, towerType: selectedTowerType });
 });
 
 function render() {
@@ -109,8 +112,9 @@ function render() {
   const base = state.path[state.path.length - 1];
   ctx.fillText('🏰', base[0] * CELL + CELL / 2, base[1] * CELL + CELL / 2);
 
+  renderTowerPicker();
   for (const tower of state.towers) {
-    ctx.fillStyle = '#3a6ea5';
+    ctx.fillStyle = TOWER_COLORS[tower.type] || '#3a6ea5';
     ctx.beginPath();
     ctx.arc(tower.x * CELL, tower.y * CELL, 15, 0, Math.PI * 2);
     ctx.fill();
@@ -141,5 +145,28 @@ function render() {
     ctx.moveTo(shot.x1 * CELL, shot.y1 * CELL);
     ctx.lineTo(shot.x2 * CELL, shot.y2 * CELL);
     ctx.stroke();
+  }
+}
+
+function renderTowerPicker() {
+  const picker = document.getElementById('tower-picker');
+  if (!state?.towerTypes) return;
+  const signature = Object.keys(state.towerTypes).join(',') + state.gold + selectedTowerType;
+  if (picker.dataset.signature === signature) return;
+  picker.dataset.signature = signature;
+  picker.innerHTML = '';
+  for (const [type, spec] of Object.entries(state.towerTypes)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tower-choice' + (type === selectedTowerType ? ' selected' : '');
+    button.disabled = state.gold < spec.cost;
+    const detail = spec.slowFactor ? 'ralentit les ennemis' : `${spec.damage} dégâts, ${spec.fireRate} tirs/s`;
+    button.textContent = `${TOWER_ICONS[type] || '🗼'} ${spec.name} — ${spec.cost} or (${detail})`;
+    button.addEventListener('click', () => {
+      selectedTowerType = type;
+      picker.dataset.signature = '';
+      render();
+    });
+    picker.appendChild(button);
   }
 }

@@ -20,7 +20,7 @@ Un joueur crée un salon et partage son code (par exemple `A3F9C1`) ; les autres
 ## Comment jouer
 
 - Créez ou rejoignez un salon avec son code.
-- Cliquez sur une case libre pour placer une tour (50 or commun).
+- Choisissez un type de tour (base 50 or, rapide 80, givre 90 qui ralentit, lourde 140), puis cliquez sur une case libre pour la placer avec l'or commun.
 - Cliquez sur **Lancer la vague** pour faire arriver les ennemis.
 - Les tours tirent automatiquement sur l'ennemi le plus avancé à portée.
 - Chaque ennemi éliminé rapporte de l'or. Chaque ennemi qui atteint la base fait perdre une vie.
@@ -65,7 +65,7 @@ npm test
 - [x] Prototype jouable : grille, chemin, tours, vagues, or et vies
 - [x] Multijoueur coopératif : salons avec code, 1 à 4 joueurs, serveur autoritaire
 - [x] Règles de jeu isolées et testées (`src/logic.js`)
-- [ ] Plusieurs types de tours (rapide, lourde, ralentissement, zone)
+- [x] Plusieurs types de tours : base, rapide, lourde, givre qui ralentit (zone à venir)
 - [ ] Plusieurs types d'ennemis (rapide, blindé, volant, boss)
 - [ ] Amélioration et revente des tours
 - [ ] Mode versus avec envoi de vagues aux adversaires (salons coop déjà en place)
