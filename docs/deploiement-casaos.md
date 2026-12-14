@@ -27,7 +27,15 @@ Le conteneur redémarre tout seul (`restart: unless-stopped`), y compris après 
 
 ## 3. L'ajouter dans CasaOS (optionnel mais pratique)
 
-Dans CasaOS : **App Store → Installation personnalisée → Importer**, puis colle le contenu de `docker-compose.yml` (ou pointe vers le fichier). TowerDef apparaîtra comme une appli CasaOS, avec son port 3000, démarrable/arrêtable depuis l'interface.
+CasaOS exige une **image avec tag** et ne sait pas construire depuis un `build:`. L'image est publiée automatiquement sur GitHub à chaque mise à jour du code : `ghcr.io/soporis/towerdef:latest`.
+
+Dans CasaOS : **App Store → Installation personnalisée → Importer**, puis colle le contenu de **`docker-compose.casaos.yml`** (la version avec `image:` et sans `build:`). TowerDef apparaîtra comme une appli CasaOS, avec son port 3000, démarrable/arrêtable depuis l'interface.
+
+Alternative sans attendre la publication : construire l'image localement avec le bon tag, puis importer le même fichier en remplaçant l'image par `towerdef:latest` :
+
+```bash
+docker build -t towerdef:latest .
+```
 
 À ce stade, le jeu est accessible sur ton réseau local : `http://IP-DU-SERVEUR:3000`. Tu peux déjà y jouer depuis ton téléphone en Wi-Fi.
 
