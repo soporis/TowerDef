@@ -4,7 +4,7 @@ Jeu sur le principe d'un **tower defence multijoueur**.
 
 Défendez votre base contre des vagues d'ennemis en plaçant des tours le long du chemin. Jouez en coopération pour tenir le plus longtemps possible, ou en versus pour envoyer des vagues à vos adversaires et être le dernier debout.
 
-> État actuel : **multijoueur coopératif jouable** — salons 1 à 4 joueurs avec code d'invitation, simulation autoritaire côté serveur, or et vies partagés.
+> État actuel : **multijoueur coopératif et versus jouables** — salons 1 à 4 joueurs avec code d'invitation, simulation autoritaire côté serveur. En coop, or et vies partagés ; en versus, chacun sa base, vagues automatiques et envoi d'ennemis aux adversaires contre du revenu.
 
 ## Lancer le jeu
 
@@ -64,11 +64,11 @@ npm test
 
 - [x] Prototype jouable : grille, chemin, tours, vagues, or et vies
 - [x] Multijoueur coopératif : salons avec code, 1 à 4 joueurs, serveur autoritaire
+- [x] Mode versus : chacun sa base, vagues automatiques toutes les 25 s, envoi d'ennemis aux adversaires (fantassin 15 or, coureur 25, blindé 60) qui augmente le revenu par vague, dernier survivant gagne
 - [x] Règles de jeu isolées et testées (`src/logic.js`)
 - [x] Plusieurs types de tours : base, rapide, lourde, givre qui ralentit (zone à venir)
 - [ ] Plusieurs types d'ennemis (rapide, blindé, volant, boss)
 - [ ] Amélioration et revente des tours
-- [ ] Mode versus avec envoi de vagues aux adversaires (salons coop déjà en place)
 - [ ] Comptes joueurs, classement, parties classées
 - [ ] Sons, animations et équilibrage
 

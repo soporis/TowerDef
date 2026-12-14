@@ -46,11 +46,13 @@ function enterRoom(data) {
   render();
 }
 
-document.getElementById('create-room').addEventListener('click', async () => {
-  const data = await postJson('/api/rooms', { name: playerName() });
+async function createRoom(mode) {
+  const data = await postJson('/api/rooms', { name: playerName(), mode });
   enterRoom(data);
-  messageEl.textContent = `Salon ${data.roomId} créé. Partagez ce code pour inviter vos coéquipiers !`;
-});
+  messageEl.textContent = `Salon ${mode === 'versus' ? 'versus' : 'coop'} ${data.roomId} créé. Partagez ce code pour inviter vos ${mode === 'versus' ? 'adversaires' : 'coéquipiers'} !`;
+}
+document.getElementById('create-room').addEventListener('click', () => createRoom('coop'));
+document.getElementById('create-versus').addEventListener('click', () => createRoom('versus'));
 
 document.getElementById('join-room').addEventListener('click', async () => {
   const code = codeInput.value.trim().toUpperCase();
@@ -87,13 +89,24 @@ canvas.addEventListener('click', (event) => {
   sendAction({ type: 'place_tower', x, y, towerType: selectedTowerType });
 });
 
+function myBoard() {
+  return state.mode === 'versus' ? state.boards[playerId] : state;
+}
+
 function render() {
   if (!state) return;
-  document.getElementById('gold').textContent = state.gold;
-  document.getElementById('lives').textContent = state.lives;
-  document.getElementById('wave').textContent = state.wave;
+  const board = myBoard();
+  if (!board) return;
+  document.getElementById('gold').textContent = board.gold;
+  document.getElementById('lives').textContent = board.lives;
+  document.getElementById('wave').textContent = state.mode === 'versus'
+    ? `${board.wave} (prochaine dans ${state.nextWaveIn}s, revenu +${board.income})`
+    : board.wave;
   document.getElementById('players').textContent = state.players.map((p) => p.name).join(', ');
-  document.getElementById('start-wave').disabled = state.waveActive || state.lives <= 0;
+  const startBtn = document.getElementById('start-wave');
+  startBtn.hidden = state.mode === 'versus';
+  startBtn.disabled = board.waveActive || board.lives <= 0;
+  renderVersusPanel(board);
   if (state.message) messageEl.textContent = state.message;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -113,7 +126,7 @@ function render() {
   ctx.fillText('🏰', base[0] * CELL + CELL / 2, base[1] * CELL + CELL / 2);
 
   renderTowerPicker();
-  for (const tower of state.towers) {
+  for (const tower of board.towers) {
     ctx.fillStyle = TOWER_COLORS[tower.type] || '#3a6ea5';
     ctx.beginPath();
     ctx.arc(tower.x * CELL, tower.y * CELL, 15, 0, Math.PI * 2);
@@ -124,7 +137,7 @@ function render() {
     ctx.fill();
   }
 
-  for (const enemy of state.enemies) {
+  for (const enemy of board.enemies) {
     const ex = enemy.x * CELL;
     const ey = enemy.y * CELL;
     const radius = enemy.radius * CELL;
@@ -140,7 +153,7 @@ function render() {
 
   ctx.strokeStyle = 'rgba(255, 209, 102, 0.9)';
   ctx.lineWidth = 2;
-  for (const shot of state.shots) {
+  for (const shot of board.shots) {
     ctx.beginPath();
     ctx.moveTo(shot.x1 * CELL, shot.y1 * CELL);
     ctx.lineTo(shot.x2 * CELL, shot.y2 * CELL);
@@ -151,7 +164,7 @@ function render() {
 function renderTowerPicker() {
   const picker = document.getElementById('tower-picker');
   if (!state?.towerTypes) return;
-  const signature = Object.keys(state.towerTypes).join(',') + state.gold + selectedTowerType;
+  const signature = Object.keys(state.towerTypes).join(',') + myBoard().gold + selectedTowerType;
   if (picker.dataset.signature === signature) return;
   picker.dataset.signature = signature;
   picker.innerHTML = '';
@@ -159,7 +172,7 @@ function renderTowerPicker() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tower-choice' + (type === selectedTowerType ? ' selected' : '');
-    button.disabled = state.gold < spec.cost;
+    button.disabled = myBoard().gold < spec.cost;
     const detail = spec.slowFactor ? 'ralentit les ennemis' : `${spec.damage} dégâts, ${spec.fireRate} tirs/s`;
     button.textContent = `${TOWER_ICONS[type] || '🗼'} ${spec.name} — ${spec.cost} or (${detail})`;
     button.addEventListener('click', () => {
@@ -167,6 +180,41 @@ function renderTowerPicker() {
       picker.dataset.signature = '';
       render();
     });
+    picker.appendChild(button);
+  }
+}
+
+const ENEMY_LABELS = { grunt: '👹 Fantassin', runner: '🏃 Coureur', tank: '🛡️ Blindé' };
+
+function renderVersusPanel(board) {
+  const panel = document.getElementById('versus-panel');
+  if (state.mode !== 'versus') {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const opponents = state.players.filter((p) => p.id !== playerId);
+  document.getElementById('opponents').textContent = opponents.length === 0
+    ? 'En attente d\'adversaires… partagez le code du salon !'
+    : opponents.map((p) => {
+        const b = state.boards[p.id];
+        return b.alive
+          ? `⚔️ ${p.name} : ❤️ ${b.lives} · 💰 ${b.gold} · 🗼 ${b.towers.length} tours`
+          : `💀 ${p.name} : éliminé`;
+      }).join('   ');
+
+  const picker = document.getElementById('send-picker');
+  const signature = board.gold + '|' + board.alive + '|' + opponents.length;
+  if (picker.dataset.signature === signature) return;
+  picker.dataset.signature = signature;
+  picker.innerHTML = '';
+  for (const [type, offer] of Object.entries(state.sendable)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tower-choice';
+    button.disabled = !board.alive || board.gold < offer.cost || opponents.length === 0;
+    button.textContent = `Envoyer ${ENEMY_LABELS[type]} — ${offer.cost} or (revenu +${offer.income}/vague)`;
+    button.addEventListener('click', () => sendAction({ type: 'send_enemy', enemyType: type }));
     picker.appendChild(button);
   }
 }

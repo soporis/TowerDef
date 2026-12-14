@@ -36,3 +36,7 @@ canvas {
 .tower-choice { margin-left: 0; background: #223140; font-weight: 600; }
 .tower-choice.selected { background: #2e9e5b; outline: 2px solid #ffd166; }
 .tower-choice:disabled { background: #2a343c; color: #7d8b96; }
+
+#versus-panel { margin-bottom: 12px; }
+#opponents { margin-bottom: 8px; color: #ffd166; font-weight: 600; }
+#send-picker { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -13,7 +13,8 @@
 
     <section id="lobby">
       <label>Votre nom <input id="player-name" type="text" maxlength="24" placeholder="Thomas"></label>
-      <button id="create-room" type="button">Créer un salon</button>
+      <button id="create-room" type="button">Créer un salon coop</button>
+      <button id="create-versus" type="button">Créer un salon versus ⚔️</button>
       <span class="or">ou</span>
       <label>Code du salon <input id="room-code" type="text" maxlength="6" placeholder="A3F9C1"></label>
       <button id="join-room" type="button">Rejoindre</button>
@@ -24,14 +25,18 @@
       <div class="hud">
         <span>🏠 Salon : <strong id="room-id"></strong></span>
         <span>👥 <strong id="players"></strong></span>
-        <span>💰 Or commun : <strong id="gold">200</strong></span>
+        <span>💰 Or : <strong id="gold">200</strong></span>
         <span>❤️ Vies : <strong id="lives">20</strong></span>
         <span>🌊 Vague : <strong id="wave">0</strong></span>
         <button id="start-wave" type="button">Lancer la vague</button>
       </div>
+      <div id="versus-panel" hidden>
+        <div id="opponents"></div>
+        <div id="send-picker" role="group" aria-label="Envoyer un ennemi"></div>
+      </div>
       <div id="tower-picker" role="group" aria-label="Type de tour"></div>
       <canvas id="game" width="720" height="480"></canvas>
-      <p class="help">Choisissez un type de tour, puis cliquez sur une case libre pour la placer avec l'or commun. N'importe quel joueur peut construire et lancer la vague.</p>
+      <p class="help">Choisissez un type de tour, puis cliquez sur une case libre. En coop, l'or est commun et n'importe qui peut lancer la vague. En versus, chacun défend sa base, les vagues sont automatiques, et envoyer des ennemis aux adversaires augmente votre revenu.</p>
     </section>
     <p id="message" role="status"></p>
   </main>

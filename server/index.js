@@ -60,14 +60,14 @@ const server = createServer(async (req, res) => {
 
   try {
     if (url.pathname === '/health') {
-      sendJson(res, 200, { ok: true, game: 'TowerDef', mode: 'multijoueur-coop', rooms: rooms.size });
+      sendJson(res, 200, { ok: true, game: 'TowerDef', mode: 'multijoueur-coop-et-versus', rooms: rooms.size });
       return;
     }
 
     if (req.method === 'POST' && url.pathname === '/api/rooms') {
-      const { name } = await readJson(req);
+      const { name, mode } = await readJson(req);
       const roomId = newRoomId();
-      const room = new GameRoom(roomId);
+      const room = new GameRoom(roomId, mode);
       const joined = room.addPlayer(name);
       rooms.set(roomId, { room, clients: new Set() });
       sendJson(res, 201, { roomId, playerId: joined.player.id, state: room.state() });
@@ -101,6 +101,7 @@ const server = createServer(async (req, res) => {
         let result;
         if (body.type === 'place_tower') result = room.placeTower(body.playerId, body.x, body.y, body.towerType || 'basic');
         else if (body.type === 'start_wave') result = room.startWave(body.playerId);
+        else if (body.type === 'send_enemy') result = room.sendEnemy(body.playerId, body.enemyType);
         else result = { ok: false, error: `Action inconnue : ${body.type}` };
         broadcast(entry);
         sendJson(res, result.ok ? 200 : 400, { ...result, state: room.state() });

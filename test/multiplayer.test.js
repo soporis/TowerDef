@@ -68,3 +68,36 @@ test('les types de tours ont leurs coûts et le givre ralentit', () => {
   }
   assert.ok(slowed, 'un ennemi aurait dû être ralenti par la tour de givre');
 });
+
+test('versus : chacun son plateau, envoi d\'ennemis et revenu', () => {
+  const room = new GameRoom('VS0001', 'versus');
+  const alice = room.addPlayer('Alice').player;
+  const bob = room.addPlayer('Bob').player;
+  assert.ok(room.placeTower(alice.id, 4, 1).ok);
+  assert.equal(room.state().boards[alice.id].gold, 150);
+  assert.equal(room.state().boards[bob.id].gold, 200);
+  assert.equal(room.state().boards[bob.id].towers.length, 0);
+  // Alice envoie un coureur à Bob : coût 25, revenu +3 par vague.
+  assert.ok(room.sendEnemy(alice.id, 'runner').ok);
+  assert.equal(room.state().boards[alice.id].gold, 125);
+  assert.equal(room.state().boards[alice.id].income, 3);
+  assert.equal(room.boards.get(bob.id).spawnQueue.length, 1);
+  // Pas de lancement manuel en versus.
+  assert.equal(room.startWave(alice.id).ok, false);
+});
+
+test('versus : vagues automatiques, élimination et vainqueur', () => {
+  const room = new GameRoom('VS0002', 'versus');
+  const alice = room.addPlayer('Alice').player;
+  const bob = room.addPlayer('Bob').player;
+  room.versusTimer = 0.1;
+  room.tick(0.1);
+  assert.equal(room.state().boards[alice.id].wave, 1);
+  assert.ok(room.boards.get(bob.id).spawnQueue.length > 0);
+  // Bob, sans défense et presque sans vies, se fait éliminer.
+  room.boards.get(bob.id).lives = 1;
+  room.boards.get(alice.id).lives = 99;
+  for (let i = 0; i < 3000 && !room.winner; i++) room.tick(0.1);
+  assert.equal(room.state().boards[bob.id].alive, false);
+  assert.equal(room.winner, 'Alice');
+});
