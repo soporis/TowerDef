@@ -2,7 +2,10 @@ name: towerdef
 
 services:
   towerdef:
-    image: ghcr.io/soporis/towerdef:latest
+    # Image construite localement sur le serveur : docker build -t towerdef:latest .
+    # Une fois le workflow GitHub déposé et la première image publiée,
+    # remplacer par ghcr.io/soporis/towerdef:latest
+    image: towerdef:latest
     container_name: towerdef
     restart: unless-stopped
     ports:

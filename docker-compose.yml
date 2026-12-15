@@ -2,7 +2,6 @@ name: towerdef
 
 services:
   towerdef:
-    image: ghcr.io/soporis/towerdef:latest
     build: .
     container_name: towerdef
     restart: unless-stopped
